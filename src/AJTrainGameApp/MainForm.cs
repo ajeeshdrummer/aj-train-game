@@ -108,22 +108,44 @@ namespace AJTrainGame
                 return;
             }
 
-            CoreWebView2 core = _web.CoreWebView2;
-            CoreWebView2Settings settings = core.Settings;
-            settings.AreDevToolsEnabled = false;
-            settings.IsStatusBarEnabled = false;
-            settings.AreDefaultContextMenusEnabled = true;
-            settings.AreBrowserAcceleratorKeysEnabled = true;
-            settings.IsZoomControlEnabled = true;
-            settings.IsPasswordAutosaveEnabled = false;
-            settings.IsGeneralAutofillEnabled = false;
-            settings.IsSwipeNavigationEnabled = false;
+            try
+            {
+                CoreWebView2 core = _web.CoreWebView2;
+                ApplySettings(core);
+                core.NavigationCompleted += OnNavigationCompleted;
+                core.NewWindowRequested += OnNewWindowRequested;
+                core.ProcessFailed += OnProcessFailed;
+                Navigate();
+            }
+            catch (Exception error)
+            {
+                ShowStartupFailure(error);
+            }
+        }
 
-            core.NavigationCompleted += OnNavigationCompleted;
-            core.NewWindowRequested += OnNewWindowRequested;
-            core.ProcessFailed += OnProcessFailed;
+        // Every setting is optional: an older WebView2 runtime may not support one
+        // of them, and a missing setting must never stop the window from opening.
+        private static void ApplySettings(CoreWebView2 core)
+        {
+            TrySet(delegate { core.Settings.AreDevToolsEnabled = false; });
+            TrySet(delegate { core.Settings.IsStatusBarEnabled = false; });
+            TrySet(delegate { core.Settings.AreDefaultContextMenusEnabled = true; });
+            TrySet(delegate { core.Settings.AreBrowserAcceleratorKeysEnabled = true; });
+            TrySet(delegate { core.Settings.IsZoomControlEnabled = true; });
+            TrySet(delegate { core.Settings.IsPasswordAutosaveEnabled = false; });
+            TrySet(delegate { core.Settings.IsGeneralAutofillEnabled = false; });
+            TrySet(delegate { core.Settings.IsSwipeNavigationEnabled = false; });
+        }
 
-            Navigate();
+        private static void TrySet(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private static string TryGetRuntimeVersion()
